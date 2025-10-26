@@ -1,0 +1,142 @@
+<!-- Full Realistic Avatar Customizer Prototype (HTML + JS) -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Realistic Avatar Customizer</title>
+<style>
+body{font-family:Arial,sans-serif;margin:0;background:#f3f6fb;color:#102a43}
+.wrap{display:flex;gap:16px;padding:20px;max-width:1200px;margin:auto}
+.panel{background:#fff;padding:16px;border-radius:12px;box-shadow:0 4px 12px rgba(0,0,0,0.08)}
+.icon-btn{border:2px solid transparent;padding:6px;border-radius:8px;cursor:pointer;display:flex;justify-content:center;align-items:center;margin:4px}
+.icon-btn.selected{border-color:#0b74ff;background:#eef8ff}
+.avatar-preview{background:#fff;border-radius:14px;padding:12px;box-shadow:0 6px 18px rgba(0,0,0,0.05);width:420px;height:560px;position:relative}
+.carousel{display:flex;overflow-x:auto;gap:8px;margin-top:8px}
+.carousel img{height:60px;cursor:pointer;border:2px solid transparent;border-radius:8px}
+.carousel img.selected{border-color:#0b74ff}
+label{display:block;margin-top:12px;font-size:14px}
+input[type=color], input[type=range]{margin-top:4px;padding:4px}
+button{margin-top:12px;padding:8px 12px;border:none;border-radius:8px;cursor:pointer}
+button.primary{background:#0b74ff;color:white}
+button.ghost{background:#fff;border:1px solid #dbe9ff}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <aside class="panel" style="width:300px">
+    <h2>Avatar Customizer</h2>
+    <label>Gender</label>
+    <div class="row">
+      <button class="icon-btn" id="maleBtn">Male</button>
+      <button class="icon-btn" id="femaleBtn">Female</button>
+    </div>
+
+    <label>Body Type</label>
+    <div class="row">
+      <button class="icon-btn" data-val="skinny">Skinny</button>
+      <button class="icon-btn" data-val="fit">Fit</button>
+      <button class="icon-btn" data-val="fat">Fat</button>
+      <button class="icon-btn" data-val="tall">Tall</button>
+    </div>
+
+    <label>Height</label>
+    <input type="range" id="heightRange" min="0" max="40" value="20">
+
+    <label>Skin Tone</label>
+    <input type="color" id="skinColor" value="#f2c9a9">
+
+    <label>Hair Styles</label>
+    <div class="carousel" id="hairCarousel"></div>
+    <label>Hair Color</label>
+    <input type="color" id="hairColor" value="#2b1b0f">
+
+    <label>Beard Styles (Male Only)</label>
+    <div class="carousel" id="beardCarousel"></div>
+    <label>Beard Color</label>
+    <input type="color" id="beardColor" value="#2b1b0f">
+
+    <label>Clothing</label>
+    <div class="carousel" id="clothCarousel"></div>
+    <label>Clothing Color</label>
+    <input type="color" id="clothColor" value="#2b8cff">
+
+    <button class="primary" id="exportBtn">Export PNG</button>
+    <button class="ghost" id="resetBtn">Reset</button>
+  </aside>
+
+  <main class="panel">
+    <div class="avatar-preview" id="avatarPreview">
+      <!-- Layers will be stacked here -->
+      <img id="baseLayer" src="" style="position:absolute;top:0;left:0;width:100%;height:100%;object-fit:contain">
+      <img id="hairLayer" src="" style="position:absolute;top:0;left:0;width:100%;height:100%;object-fit:contain">
+      <img id="beardLayer" src="" style="position:absolute;top:0;left:0;width:100%;height:100%;object-fit:contain">
+      <img id="clothLayer" src="" style="position:absolute;top:0;left:0;width:100%;height:100%;object-fit:contain">
+    </div>
+  </main>
+</div>
+<script>
+// Placeholder image arrays
+const hairImages = ['hair1.png','hair2.png','hair3.png'];
+const beardImages = ['beard1.png','beard2.png','beard3.png'];
+const clothImages = ['cloth1.png','cloth2.png','cloth3.png'];
+const baseMale = {'skinny':'male_skinny.png','fit':'male_fit.png','fat':'male_fat.png','tall':'male_tall.png'};
+const baseFemale = {'skinny':'female_skinny.png','fit':'female_fit.png','fat':'female_fat.png','tall':'female_tall.png'};
+
+let state={gender:'male',body:'fit',height:20,skin:'#f2c9a9',hair:hairImages[0],beard:beardImages[0],cloth:clothImages[0],hairColor:'#2b1b0f',beardColor:'#2b1b0f',clothColor:'#2b8cff'};
+
+function updateBaseLayer(){
+  const src=state.gender==='male'?baseMale[state.body]:baseFemale[state.body];
+  document.getElementById('baseLayer').src=src;
+}
+function updateHairLayer(){
+  document.getElementById('hairLayer').src=state.hair;
+}
+function updateBeardLayer(){
+  document.getElementById('beardLayer').src=state.gender==='male'?state.beard:'';
+}
+function updateClothLayer(){
+  document.getElementById('clothLayer').src=state.cloth;
+}
+
+function renderAvatar(){
+  updateBaseLayer(); updateHairLayer(); updateBeardLayer(); updateClothLayer();
+}
+
+// Build carousels
+function buildCarousel(id, items, type){
+  const carousel=document.getElementById(id);
+  items.forEach(src=>{
+    const img=document.createElement('img'); img.src=src;
+    img.addEventListener('click',()=>{ state[type]=src; document.querySelectorAll('#'+id+' img').forEach(i=>i.classList.remove('selected')); img.classList.add('selected'); renderAvatar(); });
+    carousel.appendChild(img);
+  });
+  carousel.querySelector('img').classList.add('selected');
+}
+
+// Wire controls
+document.getElementById('maleBtn').addEventListener('click',()=>{state.gender='male'; renderAvatar();});
+document.getElementById('femaleBtn').addEventListener('click',()=>{state.gender='female'; renderAvatar();});
+[...document.querySelectorAll('[data-val]')].forEach(btn=>btn.addEventListener('click',()=>{state.body=btn.dataset.val; renderAvatar();}));
+document.getElementById('heightRange').addEventListener('input',e=>{state.height=parseInt(e.target.value); renderAvatar();});
+document.getElementById('skinColor').addEventListener('input',e=>{state.skin=e.target.value; renderAvatar();});
+document.getElementById('hairColor').addEventListener('input',e=>{state.hairColor=e.target.value; renderAvatar();});
+document.getElementById('beardColor').addEventListener('input',e=>{state.beardColor=e.target.value; renderAvatar();});
+document.getElementById('clothColor').addEventListener('input',e=>{state.clothColor=e.target.value; renderAvatar();});
+document.getElementById('resetBtn').addEventListener('click',()=>{location.reload();});
+document.getElementById('exportBtn').addEventListener('click',()=>{
+  const preview=document.getElementById('avatarPreview');
+  html2canvas(preview).then(canvas=>{
+    const a=document.createElement('a'); a.href=canvas.toDataURL('image/png'); a.download='avatar.png'; a.click();
+  });
+});
+
+buildCarousel('hairCarousel',hairImages,'hair');
+buildCarousel('beardCarousel',beardImages,'beard');
+buildCarousel('clothCarousel',clothImages,'cloth');
+renderAvatar();
+</script>
+<!-- Note: Replace placeholder image filenames with real realistic images -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+</body>
+</html>
